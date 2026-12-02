@@ -13,6 +13,59 @@ import plotly.graph_objects as go
 import streamlit as st
 from scipy.special import gammaln
 
+# --- Saved configuration support (v3) ---
+CONFIG_SCHEMA = {'cfg_light_source': {'type': 'choice', 'options': ['UVC LED', 'Mercury lamp']}, 'cfg_array_center_above_ground_m': {'type': 'float', 'min': 0.0, 'max': 5.0}, 'cfg_identical_arrays_per_side': {'type': 'int', 'min': 1, 'max': 30}, 'cfg_illuminated_sides_hardware_totals_only': {'type': 'choice', 'options': [1, 2]}, 'cfg_gap_between_sequential_arrays_m': {'type': 'float', 'min': 0.0, 'max': 10.0}, 'cfg_panel_face_to_canopy_z_m': {'type': 'float', 'min': 0.01, 'max': 5.0}, 'cfg_tractor_speed_mph': {'type': 'float', 'min': 0.1, 'max': 15.0}, 'cfg_canopy_minimum_height_m': {'type': 'float', 'min': 0.0, 'max': 5.0}, 'cfg_canopy_maximum_height_m': {'type': 'float', 'min': 0.01, 'max': 6.0}, 'cfg_target_dose_mj_cm': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_generator_cost': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_ac_dc_supply_cost_led_only': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_fixture_reflector_cost_per_array': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_cooling_cost_per_array': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_wiring_enclosure_interlocks': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_other_hardware_allowance': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_contingency': {'type': 'float', 'min': 0.0, 'max': 100.0}, 'cfg_electrical_budget_limit': {'type': 'float', 'min': 0.0, 'max': 1000000.0}, 'cfg_led_peak_wavelength_nm': {'type': 'float', 'min': 200.0, 'max': 400.0}, 'cfg_nominal_optical_radiant_power_per_led_mw': {'type': 'float', 'min': 0.01, 'max': 10000.0}, 'cfg_minimum_optical_output_mw': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_maximum_optical_output_mw': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_viewing_angle_full_fwhm_degrees': {'type': 'float', 'min': 1.0, 'max': 179.0}, 'cfg_how_are_leds_arranged': {'type': 'choice', 'options': ['Regular grid', 'Staggered vertical columns', 'Staggered horizontal rows']}, 'cfg_number_of_vertical_led_columns': {'type': 'int', 'min': 1, 'max': 120}, 'cfg_leds_in_each_column_vertical_rows': {'type': 'int', 'min': 1, 'max': 200}, 'cfg_spacing_between_columns_mm': {'type': 'float', 'min': 1.0, 'max': 400.0}, 'cfg_vertical_led_spacing_mm': {'type': 'float', 'min': 1.0, 'max': 400.0}, 'cfg_forward_voltage_per_led_v': {'type': 'float', 'min': 0.1, 'max': 100.0}, 'cfg_current_per_led_a': {'type': 'float', 'min': 0.001, 'max': 20.0}, 'cfg_price_per_diode': {'type': 'float', 'min': 0.0, 'max': 10000.0}, 'cfg_mercury_peak_wavelength_nm': {'type': 'float', 'min': 230.0, 'max': 280.0}, 'cfg_vertical_lamps_per_array_along_travel': {'type': 'int', 'min': 1, 'max': 80}, 'cfg_emitting_tube_length_m': {'type': 'float', 'min': 0.05, 'max': 3.0}, 'cfg_spacing_between_lamps_along_travel_mm': {'type': 'float', 'min': 5.0, 'max': 1000.0}, 'cfg_electrical_power_per_lamp_w': {'type': 'float', 'min': 1.0, 'max': 1000.0}, 'cfg_uncoated_254_nm_optical_radiant_output_lamp_w': {'type': 'float', 'min': 0.01, 'max': 500.0}, 'cfg_protective_coating_uvc_transmission': {'type': 'float', 'min': 0.0, 'max': 1.0}, 'cfg_fraction_of_transmitted_uvc_sent_toward_canopy': {'type': 'float', 'min': 0.01, 'max': 1.0}, 'cfg_cost_of_coated_lamp': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_led_driver_efficiency': {'type': 'float', 'min': 0.1, 'max': 1.0}, 'cfg_ac_dc_efficiency': {'type': 'float', 'min': 0.1, 'max': 1.0}, 'cfg_mercury_ballast_efficiency_estimate': {'type': 'float', 'min': 0.1, 'max': 1.0}, 'cfg_leds_per_series_string_planning_only': {'type': 'int', 'min': 1, 'max': 100}, 'cfg_independent_strings_driver_module': {'type': 'int', 'min': 1, 'max': 40}, 'cfg_price_per_led_driver_module': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_lamps_ballast': {'type': 'int', 'min': 1, 'max': 10}, 'cfg_price_per_ballast': {'type': 'float', 'min': 0.0, 'max': 5000.0}, 'cfg_additional_operating_loads_w': {'type': 'float', 'min': 0.0, 'max': 20000.0}, 'cfg_generator_capacity_factor': {'type': 'float', 'min': 1.0, 'max': 5.0}, 'cfg_alternate_column_row_offset_fraction_of_pitch': {'type': 'float', 'min': 0.0, 'max': 0.95}}
+CONFIG_FORMAT = "uvc-vineyard-config"
+CONFIG_VERSION = 1
+
+def export_configuration():
+    """Return saved values for all inputs, including temporarily hidden modes."""
+    values = dict(st.session_state.get('_cfg_values', {}))
+    for key in CONFIG_SCHEMA:
+        if key in st.session_state:
+            values[key] = st.session_state[key]
+    return json.dumps({
+        'format': CONFIG_FORMAT,
+        'version': CONFIG_VERSION,
+        'settings': values
+    }, indent=2, ensure_ascii=False)
+
+def parse_configuration(raw_bytes):
+    """Validate the uploaded JSON before any widget state is changed."""
+    if len(raw_bytes) > 100_000:
+        raise ValueError('Configuration file is too large.')
+    try:
+        config = json.loads(raw_bytes.decode('utf-8-sig'))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError('File must contain valid UTF-8 JSON.') from exc
+    if not isinstance(config, dict) or config.get('format') != CONFIG_FORMAT:
+        raise ValueError('This is not a UVC Vineyard Simulator configuration file.')
+    if config.get('version') != CONFIG_VERSION:
+        raise ValueError('Unsupported configuration version.')
+    settings = config.get('settings')
+    if not isinstance(settings, dict) or not settings:
+        raise ValueError('No saved settings found.')
+    validated = {}
+    for key, value in settings.items():
+        if key not in CONFIG_SCHEMA:
+            continue  # Ignore future/unknown fields safely.
+        spec = CONFIG_SCHEMA[key]
+        if spec['type'] == 'choice':
+            if value not in spec['options']:
+                raise ValueError(f'Invalid value for {key}: {value!r}')
+        elif spec['type'] == 'int':
+            if type(value) is not int or not spec['min'] <= value <= spec['max']:
+                raise ValueError(f'{key} must be an integer from {spec["min"]} to {spec["max"]}.')
+        else:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not spec['min'] <= value <= spec['max']:
+                raise ValueError(f'{key} must be between {spec["min"]} and {spec["max"]}.')
+            value = float(value)
+        validated[key] = value
+    if not validated:
+        raise ValueError('No compatible settings were found in the file.')
+    return validated
+
+
 
 @dataclass
 class Setup:
@@ -206,74 +259,114 @@ st.set_page_config(page_title='UVC Vineyard Simulator',page_icon='💡',layout='
 st.title('UVC Vineyard Dosage Simulator')
 st.caption('Side-facing panels moving parallel to grapevine rows · LED layouts and mercury lamp arrays · preliminary model')
 
+# Preserve values when Streamlit temporarily removes widgets from the inactive LED/lamp mode.
+if '_cfg_values' not in st.session_state:
+    st.session_state['_cfg_values'] = {}
+for _key, _value in st.session_state['_cfg_values'].items():
+    if _key in CONFIG_SCHEMA and _key not in st.session_state:
+        st.session_state[_key] = _value
+
 with st.sidebar:
+    st.header('Saved configurations')
+    st.caption('Download a JSON snapshot or upload one to restore your settings on any device.')
+    _uploaded = st.file_uploader('Load a saved configuration (.json)', type=['json'], key='_config_upload')
+    if st.button('Load uploaded configuration', disabled=_uploaded is None, use_container_width=True):
+        try:
+            _loaded_values = parse_configuration(_uploaded.getvalue())
+            # Update cached values as well as widget keys BEFORE constructing controls.
+            st.session_state['_cfg_values'].update(_loaded_values)
+            for _key, _value in _loaded_values.items():
+                st.session_state[_key] = _value
+            st.session_state['_cfg_notice'] = f'Loaded {len(_loaded_values)} settings.'
+            st.rerun()
+        except ValueError as exc:
+            st.error(str(exc))
+    if st.session_state.get('_cfg_notice'):
+        st.success(st.session_state.pop('_cfg_notice'))
+    st.divider()
     st.header('Design inputs')
-    mode=st.radio('Light source', ['UVC LED','Mercury lamp'],horizontal=True)
+    mode=st.radio('Light source', ['UVC LED','Mercury lamp'],horizontal=True,key='cfg_light_source')
     if mode=='UVC LED':
         st.subheader('LED optical specifications')
-        wavelength=st.number_input('Peak wavelength (nm)',200.,400.,255.,step=1.)
-        pnom=st.number_input('Nominal optical radiant power per LED (mW)',0.01,10000.,11.5,step=0.5)
-        pmin=st.number_input('Minimum optical output (mW)',0.,10000.,8.,step=0.5)
-        pmax=st.number_input('Maximum optical output (mW)',0.,10000.,15.,step=0.5)
-        beam=st.number_input('Viewing angle, full FWHM (degrees)',1.,179.,90.)
+        wavelength=st.number_input('Peak wavelength (nm)',200.,400.,255.,step=1.,key='cfg_led_peak_wavelength_nm')
+        pnom=st.number_input('Nominal optical radiant power per LED (mW)',0.01,10000.,11.5,step=0.5,key='cfg_nominal_optical_radiant_power_per_led_mw')
+        pmin=st.number_input('Minimum optical output (mW)',0.,10000.,8.,step=0.5,key='cfg_minimum_optical_output_mw')
+        pmax=st.number_input('Maximum optical output (mW)',0.,10000.,15.,step=0.5,key='cfg_maximum_optical_output_mw')
+        beam=st.number_input('Viewing angle, full FWHM (degrees)',1.,179.,90.,key='cfg_viewing_angle_full_fwhm_degrees')
         st.subheader('LED panel pattern')
-        pattern=st.selectbox('How are LEDs arranged?', ['Regular grid','Staggered vertical columns','Staggered horizontal rows'])
+        pattern=st.selectbox('How are LEDs arranged?', ['Regular grid','Staggered vertical columns','Staggered horizontal rows'],key='cfg_how_are_leds_arranged')
         st.caption('Each column is a vertical stack. The staggered options shift every other column or row; they keep the same LED count.')
-        columns=st.number_input('Number of vertical LED columns',1,120,10)
-        rows=st.number_input('LEDs in each column (vertical rows)',1,200,30)
-        pitch_x_mm=st.number_input('Spacing between columns (mm)',1.,400.,15.,step=1.)
-        pitch_y_mm=st.number_input('Vertical LED spacing (mm)',1.,400.,39.4,step=1.)
-        stagger=st.slider('Alternate column/row offset (fraction of pitch)',0.,0.95,0.5,0.05) if pattern!='Regular grid' else 0.
-        vf=st.number_input('Forward voltage per LED (V)',0.1,100.,6.,step=0.1)
-        current=st.number_input('Current per LED (A)',0.001,20.,0.10,step=0.01,format='%.3f')
-        unit_cost=st.number_input('Price per diode ($)',0.,10000.,2.50,step=0.25)
+        columns=st.number_input('Number of vertical LED columns',1,120,10,key='cfg_number_of_vertical_led_columns')
+        rows=st.number_input('LEDs in each column (vertical rows)',1,200,30,key='cfg_leds_in_each_column_vertical_rows')
+        pitch_x_mm=st.number_input('Spacing between columns (mm)',1.,400.,15.,step=1.,key='cfg_spacing_between_columns_mm')
+        pitch_y_mm=st.number_input('Vertical LED spacing (mm)',1.,400.,39.4,step=1.,key='cfg_vertical_led_spacing_mm')
+        stagger=st.slider('Alternate column/row offset (fraction of pitch)',0.,0.95,0.5,0.05,key='cfg_alternate_column_row_offset_fraction_of_pitch') if pattern!='Regular grid' else 0.
+        vf=st.number_input('Forward voltage per LED (V)',0.1,100.,6.,step=0.1,key='cfg_forward_voltage_per_led_v')
+        current=st.number_input('Current per LED (A)',0.001,20.,0.10,step=0.01,format='%.3f',key='cfg_current_per_led_a')
+        unit_cost=st.number_input('Price per diode ($)',0.,10000.,2.50,step=0.25,key='cfg_price_per_diode')
         lamp_length=1.10; lamp_w=55.;lamp_uv=18.;trans=0.9;forward=0.5
     else:
         st.subheader('Mercury lamp specifications')
         st.caption('Use the lamp maker’s *254 nm radiant output* in W; the 55 W rating is electrical, not optical.')
-        wavelength=st.number_input('Peak wavelength (nm)',230.,280.,253.7,step=0.1)
-        columns=st.number_input('Vertical lamps per array (along travel)',1,80,8)
+        wavelength=st.number_input('Peak wavelength (nm)',230.,280.,253.7,step=0.1,key='cfg_mercury_peak_wavelength_nm')
+        columns=st.number_input('Vertical lamps per array (along travel)',1,80,8,key='cfg_vertical_lamps_per_array_along_travel')
         rows=1
-        lamp_length=st.number_input('Emitting tube length (m)',0.05,3.0,1.10,step=0.05)
-        pitch_x_mm=st.number_input('Spacing between lamps along travel (mm)',5.,1000.,100.,step=5.)
+        lamp_length=st.number_input('Emitting tube length (m)',0.05,3.0,1.10,step=0.05,key='cfg_emitting_tube_length_m')
+        pitch_x_mm=st.number_input('Spacing between lamps along travel (mm)',5.,1000.,100.,step=5.,key='cfg_spacing_between_lamps_along_travel_mm')
         pitch_y_mm=30.;pattern='Regular grid';stagger=0.
-        lamp_w=st.number_input('Electrical power per lamp (W)',1.,1000.,55.,step=5.)
-        lamp_uv=st.number_input('Uncoated 254 nm optical radiant output / lamp (W)',0.01,500.,18.,step=0.5)
-        trans=st.slider('Protective coating UVC transmission',0.0,1.0,0.90,0.01)
-        forward=st.slider('Fraction of transmitted UVC sent toward canopy',0.01,1.0,0.50,0.01)
+        lamp_w=st.number_input('Electrical power per lamp (W)',1.,1000.,55.,step=5.,key='cfg_electrical_power_per_lamp_w')
+        lamp_uv=st.number_input('Uncoated 254 nm optical radiant output / lamp (W)',0.01,500.,18.,step=0.5,key='cfg_uncoated_254_nm_optical_radiant_output_lamp_w')
+        trans=st.slider('Protective coating UVC transmission',0.0,1.0,0.90,0.01,key='cfg_protective_coating_uvc_transmission')
+        forward=st.slider('Fraction of transmitted UVC sent toward canopy',0.01,1.0,0.50,0.01,key='cfg_fraction_of_transmitted_uvc_sent_toward_canopy')
         st.caption('50% forward is a hemispheric idealization; reflector effectiveness and transmission require measurements.')
-        unit_cost=st.number_input('Cost of coated lamp ($)',0.,5000.,80.,step=5.)
+        unit_cost=st.number_input('Cost of coated lamp ($)',0.,5000.,80.,step=5.,key='cfg_cost_of_coated_lamp')
         beam=120.;pnom=11.5;pmin=8.;pmax=15.;vf=6.;current=0.1
     st.subheader('Placement and operating conditions')
-    center_y=st.number_input('Array center above ground (m)',0.0,5.0,0.65,step=0.05)
-    arrays=st.number_input('Identical arrays per side',1,30,3)
-    sides=st.selectbox('Illuminated sides (hardware totals only)',[1,2],index=1)
-    gap=st.number_input('Gap between sequential arrays (m)',0.,10.,0.15,step=0.05)
-    z=st.number_input('Panel face to canopy Z (m)',0.01,5.,0.15,step=0.01)
-    mph=st.number_input('Tractor speed (mph)',0.1,15.,2.,step=0.1)
-    y_min=st.number_input('Canopy minimum height (m)',0.,5.,0.05,step=0.05)
-    y_max=st.number_input('Canopy maximum height (m)',0.01,6.,1.25,step=0.05)
-    target=st.number_input('Target dose (mJ/cm²)',0.,10000.,15.,step=1.)
+    center_y=st.number_input('Array center above ground (m)',0.0,5.0,0.65,step=0.05,key='cfg_array_center_above_ground_m')
+    arrays=st.number_input('Identical arrays per side',1,30,3,key='cfg_identical_arrays_per_side')
+    sides=st.selectbox('Illuminated sides (hardware totals only)',[1,2],index=1,key='cfg_illuminated_sides_hardware_totals_only')
+    gap=st.number_input('Gap between sequential arrays (m)',0.,10.,0.15,step=0.05,key='cfg_gap_between_sequential_arrays_m')
+    z=st.number_input('Panel face to canopy Z (m)',0.01,5.,0.15,step=0.01,key='cfg_panel_face_to_canopy_z_m')
+    mph=st.number_input('Tractor speed (mph)',0.1,15.,2.,step=0.1,key='cfg_tractor_speed_mph')
+    y_min=st.number_input('Canopy minimum height (m)',0.,5.,0.05,step=0.05,key='cfg_canopy_minimum_height_m')
+    y_max=st.number_input('Canopy maximum height (m)',0.01,6.,1.25,step=0.05,key='cfg_canopy_maximum_height_m')
+    target=st.number_input('Target dose (mJ/cm²)',0.,10000.,15.,step=1.,key='cfg_target_dose_mj_cm')
     st.subheader('Electrical system and budget')
     with st.expander('Efficiencies and driver / ballast sizing',expanded=False):
-        driver_eff=st.number_input('LED driver efficiency',0.1,1.,0.90,step=0.01)
-        acdc_eff=st.number_input('AC/DC efficiency',0.1,1.,0.90,step=0.01)
-        ballast_eff=st.number_input('Mercury ballast efficiency estimate',0.1,1.,0.90,step=0.01)
-        series=st.number_input('LEDs per series string (planning only)',1,100,8)
-        channels=st.number_input('Independent strings / driver module',1,40,4)
-        module_cost=st.number_input('Price per LED driver module ($)',0.,5000.,40.,step=5.)
-        lamps_per_ballast=st.number_input('Lamps / ballast',1,10,1)
-        ballast_cost=st.number_input('Price per ballast ($)',0.,5000.,28.,step=2.)
-        other_load=st.number_input('Additional operating loads (W)',0.,20000.,50.,step=10.)
-        gen_margin=st.number_input('Generator capacity factor',1.,5.,1.5,step=0.1)
-    gen_cost=st.number_input('Generator cost ($)',0.,10000.,750.,step=25.)
-    supply_cost=st.number_input('AC/DC supply cost ($; LED only)',0.,5000.,200.,step=25.)
-    fixture_cost=st.number_input('Fixture / reflector cost per array ($)',0.,5000.,100.,step=10.)
-    cooling_cost=st.number_input('Cooling cost per array ($)',0.,5000.,75.,step=10.)
-    controls_cost=st.number_input('Wiring, enclosure, interlocks ($)',0.,10000.,280.,step=20.)
-    other_misc=st.number_input('Other hardware allowance ($)',0.,10000.,150.,step=10.)
-    contingency=st.number_input('Contingency (%)',0.,100.,10.,step=1.)
-    budget_limit=st.number_input('Electrical budget limit ($)',0.,1000000.,5000.,step=100.)
+        driver_eff=st.number_input('LED driver efficiency',0.1,1.,0.90,step=0.01,key='cfg_led_driver_efficiency')
+        acdc_eff=st.number_input('AC/DC efficiency',0.1,1.,0.90,step=0.01,key='cfg_ac_dc_efficiency')
+        ballast_eff=st.number_input('Mercury ballast efficiency estimate',0.1,1.,0.90,step=0.01,key='cfg_mercury_ballast_efficiency_estimate')
+        series=st.number_input('LEDs per series string (planning only)',1,100,8,key='cfg_leds_per_series_string_planning_only')
+        channels=st.number_input('Independent strings / driver module',1,40,4,key='cfg_independent_strings_driver_module')
+        module_cost=st.number_input('Price per LED driver module ($)',0.,5000.,40.,step=5.,key='cfg_price_per_led_driver_module')
+        lamps_per_ballast=st.number_input('Lamps / ballast',1,10,1,key='cfg_lamps_ballast')
+        ballast_cost=st.number_input('Price per ballast ($)',0.,5000.,28.,step=2.,key='cfg_price_per_ballast')
+        other_load=st.number_input('Additional operating loads (W)',0.,20000.,50.,step=10.,key='cfg_additional_operating_loads_w')
+        gen_margin=st.number_input('Generator capacity factor',1.,5.,1.5,step=0.1,key='cfg_generator_capacity_factor')
+    gen_cost=st.number_input('Generator cost ($)',0.,10000.,750.,step=25.,key='cfg_generator_cost')
+    supply_cost=st.number_input('AC/DC supply cost ($; LED only)',0.,5000.,200.,step=25.,key='cfg_ac_dc_supply_cost_led_only')
+    fixture_cost=st.number_input('Fixture / reflector cost per array ($)',0.,5000.,100.,step=10.,key='cfg_fixture_reflector_cost_per_array')
+    cooling_cost=st.number_input('Cooling cost per array ($)',0.,5000.,75.,step=10.,key='cfg_cooling_cost_per_array')
+    controls_cost=st.number_input('Wiring, enclosure, interlocks ($)',0.,10000.,280.,step=20.,key='cfg_wiring_enclosure_interlocks')
+    other_misc=st.number_input('Other hardware allowance ($)',0.,10000.,150.,step=10.,key='cfg_other_hardware_allowance')
+    contingency=st.number_input('Contingency (%)',0.,100.,10.,step=1.,key='cfg_contingency')
+    budget_limit=st.number_input('Electrical budget limit ($)',0.,1000000.,5000.,step=100.,key='cfg_electrical_budget_limit')
+
+# Copy active inputs to permanent session shadow, preserving values from hidden modes.
+for _key in CONFIG_SCHEMA:
+    if _key in st.session_state:
+        st.session_state['_cfg_values'][_key] = st.session_state[_key]
+with st.sidebar:
+    st.divider()
+    st.download_button(
+        'Save configuration (.json)',
+        data=export_configuration().encode('utf-8'),
+        file_name='uvc_vineyard_configuration.json',
+        mime='application/json',
+        use_container_width=True,
+        help='Save all current LED, mercury-lamp, geometry, and budget settings to a file.'
+    )
+    st.caption('Saved configurations stay on your device until you upload them again. The app does not store them on the server.')
 
 if y_max<=y_min:
     st.error('Canopy max height must exceed canopy min height.');st.stop()

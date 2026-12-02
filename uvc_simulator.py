@@ -5,6 +5,7 @@ The optical model is deliberately idealized and MUST be radiometrically validate
 """
 from __future__ import annotations
 import io
+import json
 import math
 from dataclasses import dataclass
 import numpy as np
